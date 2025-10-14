@@ -1,27 +1,35 @@
-# Stage 1
-
-FROM node:18 as builder
+# -------- Stage 1: Build --------
+FROM node:18 AS builder
 
 WORKDIR /build
 
-COPY package*.json .
+# Copy dependency files and install dependencies
+COPY package.json package-lock.json ./
 RUN npm install
 
-COPY src/ src/
-COPY tsconfig.json tsconfig.json
+# Copy the source code and TypeScript config
+COPY src/ ./src
+COPY tsconfig.json ./
 
+# Build the TypeScript project
 RUN npm run build
 
 
-
-# Stage 2
-
-FROM node:18 as runner
+# -------- Stage 2: Run --------
+FROM node:18 AS runner
 
 WORKDIR /app
 
-COPY --from=builder build/package*.json .
-COPY --from=builder build/node_modules node_modules/
-COPY --from=builder build/dist dist/
+# Copy only necessary files from the builder
+COPY --from=builder /build/package.json ./
+COPY --from=builder /build/node_modules ./node_modules
+COPY --from=builder /build/dist ./dist
 
-CMD [ "npm", "start" ]
+# Set environment variable (optional)
+ENV NODE_ENV=production
+
+# Expose port (commonly 3000)
+EXPOSE 8000
+
+# Start the app
+CMD ["npm", "start"]
